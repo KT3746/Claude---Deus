@@ -12,7 +12,7 @@ const el = {
   titulo: $("titulo-cap"), texto: $("texto"),
   selecao: $("selecao"), selecaoRef: $("selecao-ref"), limpar: $("limpar"),
   pergunta: $("pergunta"), estudar: $("estudar"), status: $("status"),
-  menor: $("menor"), maior: $("maior"),
+  menor: $("menor"), maior: $("maior"), compartilhar: $("compartilhar"),
 };
 
 // ---------- Armazenamento local (fica só neste aparelho) ----------
@@ -166,6 +166,29 @@ function aoEstudar(evento) {
   );
 }
 
+// ---------- Compartilhar os versículos selecionados ----------
+function textoSelecionado() {
+  const texto = atual.versiculos
+    .filter((v) => selecionados.has(v.numero))
+    .map((v) => (selecionados.size > 1 ? `${v.numero} ${v.texto}` : v.texto))
+    .join(" ");
+  return `"${texto}"\n— ${referenciaSelecionada()} (Almeida)`;
+}
+
+async function compartilhar() {
+  if (selecionados.size === 0) { el.status.textContent = "Primeiro toque em um ou mais versículos."; return; }
+  const texto = textoSelecionado();
+  if (navigator.share) {
+    try { await navigator.share({ text: texto }); return; } catch (err) { if (err?.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(texto);
+    el.status.textContent = "Versículos copiados. É só colar onde quiser.";
+  } catch {
+    el.status.textContent = "Não consegui copiar neste navegador.";
+  }
+}
+
 // ---------- Tamanho da letra (fica salvo no aparelho) ----------
 const ESCALAS = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
 function aplicarEscala(i) {
@@ -197,6 +220,7 @@ function iniciar() {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternarVersiculo(e.target); }
   });
   el.limpar.addEventListener("click", limparSelecao);
+  el.compartilhar.addEventListener("click", compartilhar);
   el.menor.addEventListener("click", () => { escala = aplicarEscala(escala - 1); });
   el.maior.addEventListener("click", () => { escala = aplicarEscala(escala + 1); });
   el.pergunta.addEventListener("input", atualizarPedido);
