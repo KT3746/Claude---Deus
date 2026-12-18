@@ -12,7 +12,8 @@ const el = {
   titulo: $("titulo-cap"), texto: $("texto"),
   selecao: $("selecao"), selecaoRef: $("selecao-ref"), limpar: $("limpar"),
   pergunta: $("pergunta"), estudar: $("estudar"), status: $("status"),
-  menor: $("menor"), maior: $("maior"), compartilhar: $("compartilhar"),
+  menor: $("menor"), maior: $("maior"), compartilhar: $("compartilhar"), favoritar: $("favoritar"),
+  favoritos: $("favoritos"), favoritosTotal: $("favoritos-total"),
 };
 
 // ---------- Armazenamento local (fica só neste aparelho) ----------
@@ -189,6 +190,54 @@ async function compartilhar() {
   }
 }
 
+// ---------- Favoritos (ficam salvos no aparelho) ----------
+function lerFavoritos() {
+  const lista = armazenamento.ler("favoritos", []);
+  return Array.isArray(lista) ? lista : [];
+}
+
+function renderFavoritos() {
+  const lista = lerFavoritos();
+  el.favoritosTotal.textContent = lista.length ? `(${lista.length})` : "";
+  el.favoritos.innerHTML = "";
+  if (!lista.length) {
+    el.favoritos.innerHTML = '<li class="vazio">Selecione versículos e toque em ⭐ Salvar.</li>';
+    return;
+  }
+  lista.forEach((f, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="abrir"><b>${escapar(f.ref)}</b><small>${escapar(f.trecho)}</small></button><button type="button" class="remover" aria-label="Remover ${escapar(f.ref)}">×</button>`;
+    li.querySelector(".abrir").addEventListener("click", () => abrirFavorito(f));
+    li.querySelector(".remover").addEventListener("click", () => {
+      const nova = lerFavoritos();
+      nova.splice(i, 1);
+      armazenamento.gravar("favoritos", nova);
+      renderFavoritos();
+    });
+    el.favoritos.append(li);
+  });
+}
+
+function favoritar() {
+  if (selecionados.size === 0) { el.status.textContent = "Primeiro toque em um ou mais versículos."; return; }
+  const ref = referenciaSelecionada();
+  const lista = lerFavoritos();
+  if (lista.some((f) => f.ref === ref)) { el.status.textContent = "Esses versículos já estão nos favoritos."; return; }
+  const nums = [...selecionados].sort((a, b) => a - b);
+  const texto = atual.versiculos.filter((v) => selecionados.has(v.numero)).map((v) => v.texto).join(" ");
+  lista.unshift({ ref, livro: atual.livro.id, capitulo: atual.capitulo, nums, trecho: texto.length > 90 ? `${texto.slice(0, 90)}…` : texto });
+  armazenamento.gravar("favoritos", lista);
+  renderFavoritos();
+  el.status.textContent = `${ref} salvo nos favoritos.`;
+}
+
+async function abrirFavorito(f) {
+  await carregarCapitulo(f.livro, f.capitulo);
+  for (const n of f.nums) selecionados.add(n);
+  atualizarSelecao();
+  el.texto.querySelector(`.versiculo[data-numero="${f.nums[0]}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
 // ---------- Tamanho da letra (fica salvo no aparelho) ----------
 const ESCALAS = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
 function aplicarEscala(i) {
@@ -221,6 +270,8 @@ function iniciar() {
   });
   el.limpar.addEventListener("click", limparSelecao);
   el.compartilhar.addEventListener("click", compartilhar);
+  el.favoritar.addEventListener("click", favoritar);
+  renderFavoritos();
   el.menor.addEventListener("click", () => { escala = aplicarEscala(escala - 1); });
   el.maior.addEventListener("click", () => { escala = aplicarEscala(escala + 1); });
   el.pergunta.addEventListener("input", atualizarPedido);

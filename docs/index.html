@@ -46,6 +46,7 @@
       <div id="selecao" class="selecao vazio">
         <span id="selecao-ref">Nenhum versículo selecionado</span>
         <span class="acoes-selecao">
+          <button id="favoritar" type="button" class="secundario">⭐ Salvar</button>
           <button id="compartilhar" type="button" class="secundario">Compartilhar</button>
           <button id="limpar" type="button" class="secundario">Limpar</button>
         </span>
@@ -56,6 +57,11 @@
 
       <a id="estudar" class="botao grande" href="https://claude.ai/new" target="_blank" rel="noopener" aria-disabled="true">Estudar no Claude</a>
       <p id="status" class="status" role="status"></p>
+
+      <details class="favoritos" id="favoritos-box">
+        <summary>⭐ Favoritos <span id="favoritos-total"></span></summary>
+        <ul id="favoritos" class="lista-favoritos"></ul>
+      </details>
 
       <details class="ajuda" open>
         <summary>Como funciona</summary>
